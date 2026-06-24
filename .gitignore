@@ -1,0 +1,14 @@
+# --- R ---
+.Rhistory
+.Rapp.history
+.RData
+.Ruserdata
+.Rproj.user/
+*.Rproj
+
+# --- macOS ---
+.DS_Store
+
+# --- Output you may not want to version ---
+# (remove this line if you DO want to commit the toy results)
+# 4 Results/Results.Rdata
