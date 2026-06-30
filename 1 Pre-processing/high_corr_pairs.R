@@ -7,47 +7,47 @@ high_corr_pairs <- function(df, pearson_threshold = 0.7, eta_threshold = 0.14,
                             cramers_threshold = 0.5) {
   
   cat <- names(df)[sapply(df, is.factor)]
-  num <- setdiff(names(df), c(cat, "A", "time", "status"))
+  cont <- setdiff(names(df), c(cat, "A", "time", "status"))
   
-  # Pearson (numeric-numeric)
+  # Pearson (continuous-continuous)
   pearson <- function() {
-    if (length(num) < 2) return(NULL)
-    corr_matrix <- cor(df[, num, drop = FALSE],
+    if (length(cont) < 2) return(NULL)
+    corr_matrix <- cor(df[, cont, drop = FALSE],
                        use = "pairwise.complete.obs")
     idx <- which(abs(corr_matrix) > pearson_threshold & upper.tri(corr_matrix),
                  arr.ind = TRUE)
     if (nrow(idx) == 0) return(NULL)
-    data.frame(var1 = num[idx[, 1]],
-               var2 = num[idx[, 2]],
+    data.frame(var1 = cont[idx[, 1]],
+               var2 = cont[idx[, 2]],
                corr = round(corr_matrix[idx], 2),
                type = "Pearson")
   }
   
-  # Eta-squared (numeric-categorical)
+  # Eta-squared (continuous-categorical)
   eta <- function() {
-    if (length(num) < 1 || length(cat) < 1) return(NULL)
-    pairs <- expand.grid(num = num, cat = cat, stringsAsFactors = FALSE)
+    if (length(cont) < 1 || length(cat) < 1) return(NULL)
+    pairs <- expand.grid(cont = cont, cat = cat, stringsAsFactors = FALSE)
     
-    eta_sq   <- mapply(function(num, cat) {
+    eta_sq   <- mapply(function(cont, cat) {
       
-      num_vars <- df[[num]]; cat_vars <- df[[cat]]
-      complete <- complete.cases(num_vars, cat_vars)
-      num_vars <- num_vars[complete]
+      cont_vars <- df[[cont]]; cat_vars <- df[[cat]]
+      complete <- complete.cases(cont_vars, cat_vars)
+      cont_vars <- cont_vars[complete]
       cat_vars <- cat_vars[complete]
       
       if (length(unique(cat_vars)) < 2) return(NA)
-      ss_total <- sum((num_vars - mean(num_vars))^2)
+      ss_total <- sum((cont_vars - mean(cont_vars))^2)
       if (ss_total == 0) return(NA)
       
-      group_means <- tapply(num_vars, cat_vars, mean)
-      group_sizes <- tapply(num_vars, cat_vars, length)
-      ss_between  <- sum(group_sizes * (group_means - mean(num_vars))^2)
+      group_means <- tapply(cont_vars, cat_vars, mean)
+      group_sizes <- tapply(cont_vars, cat_vars, length)
+      ss_between  <- sum(group_sizes * (group_means - mean(cont_vars))^2)
       ss_between / ss_total
-    }, pairs$num, pairs$cat)
+    }, pairs$cont, pairs$cat)
       
     keep <- !is.na(eta_sq) & eta_sq > eta_threshold
     if (!any(keep)) return(NULL)
-    data.frame(var1 = pairs$num[keep],
+    data.frame(var1 = pairs$cont[keep],
                var2 = pairs$cat[keep],
                corr = round(eta_sq[keep], 2),
                type = "Eta-squared")
@@ -86,12 +86,13 @@ high_corr_pairs <- function(df, pearson_threshold = 0.7, eta_threshold = 0.14,
   
   # Summary
   if (is.null(high_corr)) {
-    cat("No highly correlated covariate pairs found.\n")
+    cat("Found no variables with correlation above the chosen thresholds.\n")
     return(NULL)
   }
   
-  cat(sprintf("Found %d highly correlated covariate pairs:\n\n",
+  cat(sprintf("Found %d variable pair(s) with high correlation:\n\n",
               nrow(high_corr)))
   print(high_corr, row.names = FALSE)
+  
   return(high_corr)
 }

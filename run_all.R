@@ -2,24 +2,61 @@
 # Reproduce full pipeline on the toy data #
 #=========================================#
 
-library(here)
+# Set your working directory to this repository's root before running
+# e.g. via setwd("path/to/Code")
 
-load(here("Code", "0 Data", "toy_data.Rdata"))
+library(dplyr)
 
-source(here("Code", "1 Pre-processing", "high_corr_pairs.R"))
-source(here("2 HL-Cox", "1_impute_data.R"))
-source(here("2 HL-Cox", "2_hl_variable_selection.R"))
-source(here("2 HL-Cox", "3_fit_cox.R"))
-source(here("3 CSF", "1_rsf_variable_selection.R"))
-source(here("3 CSF", "2_fit_csf.R"))
+load("0 Data/toy_data.Rdata")
+source("1 Pre-processing/high_corr_pairs.R")
+source("2 HL-Cox/1_impute_data.R")
+source("2 HL-Cox/2_hl_var_selection.R")
+source("2 HL-Cox/3_fit_cox.R")
+source("2 HL-Cox/4_cox_cates.R")
+source("2 HL-Cox/5_bootstrap_ci.R")
+source("3 CSF/1_rsf_var_selection.R")
+source("3 CSF/2_fit_csf.R")
+source("4 Plotting/kaplan_meier.R")
+source("4 Plotting/cate_hist.R")
+source("4 Plotting/cox_trajectories.R")
+source("4 Plotting/csf_trajectories.R")
+source("4 Plotting/csf_vi.R")
 
-horizon <- 5 * 30.33
+# Pre-processing
+high_corr <- high_corr_pairs(df)
 
-# HL-Cox pipeline
-imputed_dfs    <- impute_data(df)
-hl_stable_vars <- hl_variable_selection(imputed_dfs)
-cox_results    <- fit_cox(imputed_dfs, hl_stable_vars, horizon)
+# Data imputation and variable selection
+imputed_dfs     <- impute_data(df)
+hl_stable_vars  <- hl_var_selection(imputed_dfs)
+rsf_stable_vars <- rsf_var_selection(df, 9)
 
-# CSF pipeline
-rsf_stable_vars <- rsf_variable_selection(df)
-csf_results     <- fit_csf(df, rsf_stable_vars, horizon)
+# Gather results per horizon
+horizons <- 12 * c(1, 3, 5)
+cox <- list(fit = list(), results = NULL)
+csf <- list(fit = list(), results = NULL, vi = NULL)
+
+for (i in seq_along(horizons)) {
+  h <- horizons[i]
+  cat(sprintf("\n=== Gathering results for horizon = %d year(s) ===\n", h/12))
+
+  cox$fit[[i]] <- fit_cox(imputed_dfs, hl_stable_vars, h)
+  cates_h      <- cox_cates(cox$fit[[i]]$fit, imputed_dfs, hl_stable_vars, h)
+  ci_h         <- bootstrap_ci(imputed_dfs, hl_stable_vars, h)
+  cox$results  <- bind_rows(cox$results, left_join(cates_h$results, ci_h,
+                                                   by = "horizon"))
+
+  csf_h        <- fit_csf(df, rsf_stable_vars, h)
+  csf$results  <- bind_rows(csf$results, csf_h$results)
+  csf$vi       <- bind_rows(csf$vi, csf_h$vi)
+}
+
+# Plotting
+km               <- kaplan_meier(df, "Event-Free Survival (EFS)")
+
+cox$hist         <- cate_hist(cox$results, "cox", "efs")
+cox$trajectories <- cox_trajectories(df, cox$fit[[3]]$fit, imputed_dfs,
+                                          hl_stable_vars, 5*12)
+
+csf$hist         <- cate_hist(csf$results, "csf", "efs")
+csf$vi_plot      <- csf_vi(df, csf$vi, "Event-Free Survival (EFS)")
+csf$trajectories <- csf_trajectories(df, rsf_stable_vars, 5*12)
