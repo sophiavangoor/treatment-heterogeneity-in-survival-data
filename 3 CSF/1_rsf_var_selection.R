@@ -26,8 +26,8 @@ rsf_var_selection <- function(df, n_keep = NULL) {
   rsf   <- survival_forest(X, df[["time"]], df[["status"]])
   
   vi    <- variable_importance(rsf)
-  vi_df <- data.frame(variable = colnames(X), importance = vi,rank = rank(-vi))
-            %>% arrange(desc(importance))
+  vi_df <- data.frame(variable = colnames(X), importance = vi,
+                      rank = rank(-vi)) %>% arrange(desc(importance))
 
   cat("RSF's variable importance ranking:\n\n")
   print(vi_df, row.names = FALSE)
