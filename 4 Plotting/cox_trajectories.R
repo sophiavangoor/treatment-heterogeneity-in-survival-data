@@ -51,7 +51,6 @@ cox_trajectories <- function(df, cox_fit, imputed_dfs, stable_vars, horizon) {
                                   "LE = 1, RLN = 1" = "#B06987",
                                   "LE = 1, RLN = 0" = "#94B5D8",
                                   "LE = 0, RLN = 1" = "#013F62")) +
-    #coord_cartesian(ylim = c(0, 13)) +
     labs(title = "HL-Cox | Event-Free Survival (EFS)",
          x     = "Horizon h in years",
          y     = "CATE (RMST difference at h) in months",

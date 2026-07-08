@@ -3,7 +3,7 @@
 #=========================================#
 
 # Set your working directory to this repository's root before running
-# e.g. via setwd("path/to/Code")
+# e.g. via setwd("path/to/code")
 
 library(dplyr)
 
