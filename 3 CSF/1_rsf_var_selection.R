@@ -6,7 +6,7 @@
 library(grf)
 library(dplyr)
 
-rsf_var_selection <- function(df, n_keep = NULL) {
+rsf_var_selection <- function(df, n_keep = NULL, verbose = TRUE) {
   
   set.seed(42)
   
@@ -29,8 +29,10 @@ rsf_var_selection <- function(df, n_keep = NULL) {
   vi_df <- data.frame(variable = colnames(X), importance = vi,
                       rank = rank(-vi)) %>% arrange(desc(importance))
 
-  cat("RSF's variable importance ranking:\n\n")
-  print(vi_df, row.names = FALSE)
+  if (verbose || is.null(n_keep)) {
+    cat("RSF's variable importance ranking:\n\n")
+    print(vi_df, row.names = FALSE)
+  }
   if (is.null(n_keep)) {
     repeat {
       answer <- readline(sprintf("How many variables to keep? (1-%d): ",
@@ -43,5 +45,5 @@ rsf_var_selection <- function(df, n_keep = NULL) {
   }
   keep <- vi_df$variable[seq_len(n_keep)]
   
-  return(X[ , keep, drop = FALSE])
+  return(list(selected_vars = X[ , keep, drop = FALSE], vi_ranking = vi_df))
 }

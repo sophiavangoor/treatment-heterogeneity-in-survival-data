@@ -9,31 +9,31 @@ library(ggplot2)
 csf_vi <- function(df, vi_dfs, title) {
   
   labels <- c(
-    age                     = "Age",
-    bmi                     = "BMI",
-    ejection_fraction       = "Ejection fraction",
-    glomerular_filt_rate    = "Glomerular filtration rate",
-    sex_F                   = "Female",
-    sex_M                   = "Male",
-    disease_type_0          = "Localised disease",
-    disease_type_1          = "Lung or pleuropulmonary metastases",
-    disease_type_2          = "Other metastases",
-    tumour_volume_0         = "Tumour volume <200 mL",
-    tumour_volume_1         = "Tumour volume ≥200 mL",
-    prim_tum_site_0         = "Primary tumour site: axis",
-    prim_tum_site_1         = "Primary tumour site: limb",
-    prim_tum_tissue_type_0  = "Primary tumour tissue: bone",
-    prim_tum_tissue_type_1  = "Primary tumour tissue: soft tissue",
-    prim_tum_shape_0        = "Primary tumour shape: cylindrical",
-    prim_tum_shape_1        = "Primary tumour shape: spherical",
-    local_ext_0             = "No local extension",
-    local_ext_1             = "Local extension towards other sites",
-    loco_reg_ext_0          = "No loco-regional extension",
-    loco_reg_ext_1          = "Loco-regional extension",
-    lymph_node_involv_0     = "No regional lymph node involvement",
-    lymph_node_involv_1     = "Regional lymph node involvement",
-    pleural_effusion_0      = "No pleural effusion",
-    pleural_effusion_1      = "Pleural effusion"
+    age                = "Age",
+    bmi                = "BMI",
+    ejection_fraction  = "Ejection fraction",
+    gfr                = "Glomerular filtration rate",
+    sex_F              = "Female",
+    sex_M              = "Male",
+    disease_type_0     = "Localised disease",
+    disease_type_1     = "Lung or pleuropulmonary metastases",
+    disease_type_2     = "Other metastases",
+    tum_volume_0       = "Tumour volume <200 mL",
+    tum_volume_1       = "Tumour volume ≥200 mL",
+    prim_tum_site_0    = "Primary tumour site: axis",
+    prim_tum_site_1    = "Primary tumour site: limb",
+    prim_tum_tissue_0  = "Primary tumour tissue: bone",
+    prim_tum_tissue_1  = "Primary tumour tissue: soft tissue",
+    prim_tum_shape_0   = "Primary tumour shape: cylindrical",
+    prim_tum_shape_1   = "Primary tumour shape: spherical",
+    local_ext_0        = "No local extension",
+    local_ext_1        = "Local extension towards other sites",
+    loco_reg_ext_0     = "No loco-regional extension",
+    loco_reg_ext_1     = "Loco-regional extension",
+    lymph_node_0       = "No regional lymph node involvement",
+    lymph_node_1       = "Regional lymph node involvement",
+    pleural_effusion_0 = "No pleural effusion",
+    pleural_effusion_1 = "Pleural effusion"
   )
   
   base_variable <- function(var) {
@@ -62,24 +62,26 @@ csf_vi <- function(df, vi_dfs, title) {
                  color = "grey90", linetype = "dotted", linewidth = 0.6) +
     geom_line(linewidth = 1.5) +
     geom_point(aes(size = importance)) +
-    geom_text(data = df_right, aes(label = label, x = 3.5, color = base),
+    geom_text(data = df_right, aes(label = label, x = length(horizons) + 0.5, color = base),
               size = 6, hjust = 0, show.legend = FALSE) +
+    scale_x_discrete(expand = expansion(add = c(0, 0.6))) +
     scale_y_reverse(breaks = 1:n_vars) +
     scale_size_continuous(range = c(5, 14)) +
-    scale_color_manual(values = c("#000000", "#013F62", "#94B5D8", "#B06987",
-                                  "#C79DAE", "#3D7A5F", "#C0D2A0", "#6B6B6B")) +
+    scale_color_manual(values = c("#27509C", "#A9C3EC", "#4E7A23", "#C5DDA6",
+                                  "#F0B8D3", "#A3306B", "#F2D29A", "#A86B12")) +
     coord_cartesian(clip = "off") +
     labs(title = title) +
-    annotate("text", x = h_first, y = 0, hjust = 2.5, label = "Rank",
+    annotate("text", x = 0.5, y = 0, hjust = 1, label = " ",
              fontface = "bold", size = 6) +
+    annotate("text", x = 0.5, y = 1:n_vars, hjust = 1, label = 1:n_vars,
+             fontface = "bold", size = 24 * 0.8 / .pt) +
     {lapply(horizons, function(h)
       annotate("text", x = h, y = 0, label = paste0("h = ", as.numeric(h)/12),
                fontface = "bold", size = 6))} +
     theme_minimal(base_size = 24) +
-    theme(plot.title      = element_text(face = "bold", hjust = 0.5,
-                                         vjust = -1.5, size = 20),
+    theme(plot.title      = element_text(face = "bold", hjust = 0.5, size = 20),
           panel.grid      = element_blank(),
-          axis.text.y     = element_text(face = "bold", color = "black"),
+          axis.text.y     = element_blank(),
           axis.text.x     = element_blank(),
           axis.title      = element_blank(),
           legend.position = "none",
@@ -87,6 +89,6 @@ csf_vi <- function(df, vi_dfs, title) {
   
   ggsave("5 Results/csf_vi_ranking.png", plot = plot, width = 15, height = 10,
          units = "in", dpi = 300)
-  
+
   return(plot)
 }

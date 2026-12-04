@@ -1,6 +1,7 @@
 #==========================================================#
 # Conditional Average Treatment Effect (CATE) trajectories #
 #             for Causal Survival Forest (CSF)             #
+#                                                          #
 #                  Section 4.2 | Figure 9                  #
 #==========================================================#
 
@@ -26,7 +27,7 @@ csf_trajectories <- function(df, stable_vars, horizon) {
     mod_vars %>% mutate(bmi = bmi_median(0, 18.5)),
     mod_vars %>% mutate(bmi = bmi_median(18.5, 25)),
     mod_vars %>% mutate(bmi = bmi_median(25, 30)),
-    mod_vars %>% mutate(bmi = bmi_median(30, Inf)))  %>%
+    mod_vars %>% mutate(bmi = bmi_median(30, Inf))) %>%
     mutate(across(where(is.factor),
                   ~ factor(., levels = levels(df[[cur_column()]]))))
 
@@ -44,13 +45,13 @@ csf_trajectories <- function(df, stable_vars, horizon) {
   new_patients <- new_patients %>% select(-any_of(categories))
 
   # Make new predictions at every h
-  cates <- lapply(seq(0.2, horizon / 12, by = 0.1), function(h) {
-    csf_h <- fit_csf(df, stable_vars, h * 12)$csf
-    p     <- predict(csf_h, new_patients[, colnames(stable_vars)])
+  cates <- lapply(seq(0.2, horizon, by = 0.1), function(h) {
+    p <- fit_csf(df, stable_vars, h * 12, 4000,
+                 new_X = new_patients[, colnames(stable_vars)])$new_preds
     data.frame(h     = h,
                label = c("16.3 (Underweight)", "21.3 (Healthy weight)",
                          "26.9 (Overweight)", "34.5 (Obese)"),
-               cates = p$predictions)}) %>%
+               p)}) %>%
     bind_rows() %>%
     mutate(label = factor(label, levels = c("16.3 (Underweight)",
                                             "21.3 (Healthy weight)",
@@ -58,16 +59,21 @@ csf_trajectories <- function(df, stable_vars, horizon) {
                                             "34.5 (Obese)")))
   
   fig <- ggplot(cates, aes(x = h, y = cates, color = label)) +
+    geom_line(aes(y = cate_lo), linewidth = 1, linetype = "dotted",
+              show.legend = FALSE) +
+    geom_line(aes(y = cate_hi), linewidth = 1, linetype = "dotted",
+              show.legend = FALSE) +
     geom_line(linewidth = 2) +
-    scale_color_manual(values = c("16.3 (Underweight)"    = "#013F62",
-                                  "21.3 (Healthy weight)" = "#CFE0A6",
-                                  "26.9 (Overweight)"     = "#94B5D8",
-                                  "34.5 (Obese)"          = "#B06987")) +
+    scale_color_manual(values = c("16.3 (Underweight)"    = "#27509C",
+                                  "21.3 (Healthy weight)" = "#C5DDA6",
+                                  "26.9 (Overweight)"     = "#A9C3EC",
+                                  "34.5 (Obese)"          = "#A2306A")) +
     labs(title  = "CSF | Event-Free Survival (EFS)",
          x      = "Horizon h in years",
          y      = "CATE (RMST difference at h) in months",
          color  = "BMI, kg/m²") +
     theme_minimal(base_size = 24) +
+    guides(color = guide_legend(nrow = 2, byrow = TRUE)) +
     theme(legend.position  = "bottom",
           panel.grid.minor = element_blank(),
           plot.title       = element_text(size = 32, hjust = 0.5,

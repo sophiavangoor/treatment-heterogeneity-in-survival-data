@@ -7,7 +7,8 @@ library(glmnet)
 library(survival)
 library(dplyr)
 
-hl_var_selection <- function(imputed_dfs, step = 0.1, max_iter = 250) {
+hl_var_selection <- function(imputed_dfs, step = 0.1, max_iter = 250,
+                             foldid = NULL) {
   
   n_selected <- integer(0)
   
@@ -26,7 +27,14 @@ hl_var_selection <- function(imputed_dfs, step = 0.1, max_iter = 250) {
       all_terms   <- c("(Intercept)", attr(terms(formula), "term.labels"))
       col_to_term <- setNames(all_terms[assign + 1], colnames(full_mat))[-1]
     }
-    mat      <- full_mat[, -1]
+    mat              <- full_mat[, -1]
+    main_cols        <- colnames(mat)[!grepl(":", colnames(mat))]
+    Z                <- scale(mat[, main_cols])
+    Z[is.na(Z)]      <- 0 # guard against constant columns
+    mat[, main_cols] <- Z
+    for (j in setdiff(main_cols, "A1")) {
+      mat[, paste0("A1:", j)] <- mat[, "A1"] * mat[, j]
+    }
     AX       <- mat[, grepl(":", colnames(mat)), drop = FALSE]
     
     # Penalty factor
@@ -43,10 +51,10 @@ hl_var_selection <- function(imputed_dfs, step = 0.1, max_iter = 250) {
       penalties[colnames(AX)] <- int_penalties[colnames(AX)]
 
       # Hierarchical lasso
-      set.seed(m)
+      set.seed(589)
       cvfit <- cv.glmnet(x = mat, y = Surv(df$time, df$status),
                          family = "cox", alpha = 1, penalty.factor = penalties,
-                         nfolds = 10)
+                         nfolds = 10, foldid = foldid, cox.ties = "breslow")
       coefs        <- as.numeric(coef(cvfit, s = "lambda.min"))
       names(coefs) <- rownames(coef(cvfit, s = "lambda.min"))
       nonzero      <- names(coefs[coefs != 0])
@@ -92,5 +100,6 @@ hl_var_selection <- function(imputed_dfs, step = 0.1, max_iter = 250) {
   stable_cols <- names(n_selected)[n_selected >= (length(imputed_dfs) / 2)]
   stable_vars <- unique(col_to_term[stable_cols])
 
-  return(stable_vars)
+  return(list(stable_vars = stable_vars, n_selected = n_selected,
+                col_to_term = col_to_term))
 }

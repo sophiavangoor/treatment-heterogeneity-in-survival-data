@@ -3,16 +3,16 @@ Variable legend for "toy_dataset.Rdata"
 A:                    treatment (0: VIDE, 1: VDC/IE)
 age:                  age (years)
 sex:                  sex (F: female, M: male)
-bmi:                  bmi, (kg/m²)
+bmi:                  bmi (kg/m²)
 disease_type:         disease type (0: localised disease, 1: lung or pleuropulmonary metastases,
                       2: other metastases)
 tumour_volume:        tumour volume (0: <200 mL², 1: ≥200 mL²)
 prim_tum_site:        site of primary tumour (0: axis, 1: limb)
-prim_tum_tissue_type: tissue type of primary tomour (0: bone, 1: soft tissue)
+prim_tum_tissue:      tissue type of primary tomour (0: bone, 1: soft tissue)
 prim_tum_shape:       shape of primary tumour (0: cylindrical, 1: spherical)
 local_ext:            local extension towards other sites    
 loco_reg_ext:         is there loco-regional extension
-lymph_node_involv:    regional lymph node involvement
+lymph_node:           regional lymph node involvement
 pleural_effusion:     is there pleural effusion?
 ejection_fraction:    ejection fraction (%)
 glomerular_filt_rate: glomerular filtration rate

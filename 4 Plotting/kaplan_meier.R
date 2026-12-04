@@ -16,8 +16,8 @@ kaplan_meier <- function(df, title) {
   km <- survfit2(Surv(time, status) ~ A, data = df) %>%
    ggsurvfit(linewidth = 2) +
    add_confidence_interval() +
-   scale_color_manual(values = c("VIDE" = "#94B5D8", "VDC/IE" = "#B06987")) +
-   scale_fill_manual(values = c("VIDE"= "#94B5D8", "VDC/IE" = "#B06987")) +
+   scale_color_manual(values = c("VIDE" = "#A2306A", "VDC/IE" = "#27509C")) +
+   scale_fill_manual(values = c("VIDE"= "#A2306A", "VDC/IE" = "#27509C")) +
    labs(title = title,
         x = "Years since randomisation",
         y = "Survival probability") +

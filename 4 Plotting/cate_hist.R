@@ -22,10 +22,10 @@ cate_hist <- function(cate_df, method, outcome) {
     ggplot(panel, aes(x = cates)) +
       annotate("rect", xmin = lo, xmax = hi, ymin = -Inf, ymax = Inf,
                 fill = "#E6E6E6") +
-      geom_histogram(aes(y = after_stat(count)), binwidth = 2, fill = "#94B5D8",
+      geom_histogram(aes(y = after_stat(count)), binwidth = 2, fill = "#A9C3EC",
                      color = "#E6E6E6") +
       coord_cartesian(xlim = c(-8, 30), ylim = c(0, 640)) +
-      geom_vline(xintercept = 0, colour = "#B06987", linewidth = 1,
+      geom_vline(xintercept = 0, colour = "#A2306A", linewidth = 1,
                  linetype = 2) +
       geom_vline(xintercept = ate, colour = "black", linewidth = 1.2) +
       annotate("label", x = ate, y = 320,

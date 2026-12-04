@@ -1,31 +1,34 @@
-#==================================================================#
-# Conditional Average Treatment Effect (CATE) trajectories for Cox #
-#                      Section 4.1 | Figure 5                      #
-#==================================================================#
+#==============================================================#
+# Conditional Average Treatment Effect (CATE) trajectories for #
+#          Hierarchical Lasso-regularized Cox (HL-Cox)         #
+#                                                              #
+#                    Section 4.1 | Figure 5                    #
+#==============================================================#
 
 library(ggplot2)
 library(dplyr)
 
-cox_trajectories <- function(df, cox_fit, imputed_dfs, stable_vars, horizon) {
+cox_trajectories <- function(df, cox_fit, imputed_dfs, stable_vars, horizon,
+                             n_boot = 1000) {
   
   # Create a moderate variable profile
   mod_vars <- df %>%
-    summarise(across(where(is.numeric), ~ median(., na.rm = TRUE)),
-              across(where(is.factor), ~ names(sort(table(.),
-                                                    decreasing = TRUE))[1])) %>%
-    mutate(A = factor("1", levels = levels(df$A)),
-           across(where(is.character), as.factor))
+              summarise(across(where(is.numeric), ~ median(., na.rm = TRUE)),
+                across(where(is.factor), ~ names(sort(table(.),
+                decreasing = TRUE))[1])) %>%
+              mutate(A = factor("1", levels = levels(df$A)),
+                across(where(is.character), as.factor))
   
   # Create 4 individuals with moderate variables except:
   # - Local Extension towards other sites (LE)
   # - Regional lymph node involvement (RLN)
   new_patients <- bind_rows(
                     mod_vars,
-                    mod_vars %>% mutate(local_ext = factor(1), 
-                                        lymph_node_involv = factor(1)),
+                    mod_vars %>% mutate(local_ext = factor(1),
+                                        lymph_node = factor(1)),
                     mod_vars %>% mutate(local_ext = factor(1)),
-                    mod_vars %>% mutate(lymph_node_involv = factor(1))) %>%
-    mutate(across(where(is.factor), ~
+                    mod_vars %>% mutate(lymph_node = factor(1))) %>%
+                  mutate(across(where(is.factor), ~
                     factor(.,levels = levels(df[[cur_column()]]))))
   
   survival_curves <- cox_cates(cox_fit, imputed_dfs, stable_vars, horizon,
@@ -44,13 +47,22 @@ cox_trajectories <- function(df, cox_fit, imputed_dfs, stable_vars, horizon) {
              patient == 4 ~ "LE = 0, RLN = 1")) %>%
     filter(time_years <= 5) %>%
     ungroup()
+  
+  # 95% CIs
+  traj_ci <- bootstrap_ci(imputed_dfs, stable_vars, horizon, n_boot,
+                          traj_df = new_patients)$trajectories
+  cates <- left_join(cates, traj_ci, by = c("patient", "time"))
     
-  fig <- ggplot(cates, aes(x = time_years, y = cate/12, color = label)) +
+  fig <- ggplot(cates, aes(x = time_years, y = cate, color = label), linewidth = 2) +
+    geom_line(aes(y = cate_lo), linewidth = 1, linetype = "dotted",
+              show.legend = FALSE) +
+    geom_line(aes(y = cate_hi), linewidth = 1, linetype = "dotted",
+              show.legend = FALSE) +
     geom_line(linewidth = 2) +
-    scale_color_manual(values = c("LE = 0, RLN = 0" = "#CFE0A6",
-                                  "LE = 1, RLN = 1" = "#B06987",
-                                  "LE = 1, RLN = 0" = "#94B5D8",
-                                  "LE = 0, RLN = 1" = "#013F62")) +
+    scale_color_manual(values = c("LE = 0, RLN = 0" = "#C5DDA6",
+                                  "LE = 1, RLN = 1" = "#A2306A",
+                                  "LE = 1, RLN = 0" = "#A9C3EC",
+                                  "LE = 0, RLN = 1" = "#27509C")) +
     labs(title = "HL-Cox | Event-Free Survival (EFS)",
          x     = "Horizon h in years",
          y     = "CATE (RMST difference at h) in months",
